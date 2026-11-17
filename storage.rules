@@ -1,0 +1,20 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAdmin() {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+
+    match /items/{itemId}/{fileName} {
+      allow read: if true;
+      // Uploads: admins only, images only, under 5 MB (photos are compressed to ~300 KB first)
+      allow create, update: if isAdmin()
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      // Deleting has no incoming file, so it needs its own rule
+      allow delete: if isAdmin();
+    }
+  }
+}

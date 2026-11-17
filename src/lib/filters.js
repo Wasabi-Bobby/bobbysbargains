@@ -1,4 +1,4 @@
-import { toMillis } from './itemStatus'
+import { toMillis, isNew } from './itemStatus'
 
 export const CATEGORIES = [
     'All', 'Kitchen', 'Tools', 'Clothing', 'Electronics',
@@ -14,7 +14,7 @@ export const DEFAULT_FILTERS =
     category: 'All',
     priceMin: '',
     priceMax: '',
-    condition: [],
+    conditions: [],
     isNew: false,
     hideSold: true,
 }
@@ -52,6 +52,7 @@ export function applyFilters(items, filters) {
         item.price >= min &&
         item.price <= max &&
         (filters.conditions.length === 0 || filters.conditions.includes(item.condition)) &&
+        (!filters.isNew || isNew(item)) &&
         !(filters.hideSold && item.status === 'sold'))
 }
 
@@ -88,8 +89,17 @@ export function buildChips(filters) {
         })
     })
 
-    if (filters.hideSold) {
-        chips.push({ key: 'hideSold', label: 'Hiding sold', reset: { hideSold: false } })
+    if (filters.isNew) {
+        chips.push({ key: 'isNew', label: 'New this week', reset: { isNew: false } })
+    }
+
+    // Only show a chip when it differs from the default (sold items are hidden by default)
+    if (filters.hideSold !== DEFAULT_FILTERS.hideSold) {
+        chips.push({
+            key: 'hideSold',
+            label: filters.hideSold ? 'Hiding sold' : 'Including sold',
+            reset: { hideSold: DEFAULT_FILTERS.hideSold },
+        })
     }
 
     return chips

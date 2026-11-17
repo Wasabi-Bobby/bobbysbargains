@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // ---------- Items ----------
+    function validItem(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 120 &&
+        d.price is number && d.price >= 0 && d.price < 100000 &&
+        d.status in ['available', 'reserved', 'sold'] &&
+        (d.get('description', '') is string && d.get('description', '').size() <= 4000) &&
+        (d.get('images', []) is list && d.get('images', []).size() <= 20);
+    }
+
+    match /items/{itemId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validItem(request.resource.data);
+      allow delete: if isAdmin();
+      // Shoppers reserving/buying will go through a Cloud Function later,
+      // so clients never write status themselves.
+    }
+
+    // ---------- Questions from visitors ----------
+    // Visitors get a hidden anonymous account. Each one may send one message per minute.
+    function rateLimitOk() {
+      let path = /databases/$(database)/documents/rateLimits/$(request.auth.uid);
+      return getAfter(path).data.lastInquiry == request.time &&
+        (!exists(path) || request.time > get(path).data.lastInquiry + duration.value(1, 'm'));
+    }
+
+    function optionalString(d, key, maxLen) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= maxLen);
+    }
+
+    function validInquiry(d) {
+      return d.keys().hasOnly(['itemId', 'itemTitle', 'name', 'email', 'phone', 'zip', 'message', 'uid', 'status', 'createdAt']) &&
+        d.keys().hasAll(['name', 'email', 'message', 'uid', 'status', 'createdAt']) &&
+        optionalString(d, 'itemId', 64) &&
+        optionalString(d, 'itemTitle', 120) &&
+        optionalString(d, 'phone', 30) &&
+        optionalString(d, 'zip', 10) &&
+        d.name is string && d.name.size() > 0 && d.name.size() <= 80 &&
+        d.email is string && d.email.size() <= 120 && d.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$') &&
+        d.message is string && d.message.size() > 0 && d.message.size() <= 2000 &&
+        d.uid == request.auth.uid &&
+        d.status == 'new' &&
+        d.createdAt == request.time;
+    }
+
+    match /inquiries/{inquiryId} {
+      allow create: if signedIn() && validInquiry(request.resource.data) && rateLimitOk();
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+        request.resource.data.status in ['new', 'replied'];
+    }
+
+    match /rateLimits/{uid} {
+      allow create, update: if signedIn() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['lastInquiry']) &&
+        request.resource.data.lastInquiry == request.time;
+      allow read, delete: if false;
+    }
+
+    // ---------- Admins ----------
+    match /admins/{uid} {
+      // A signed-in user can check whether they are an admin; nobody can make themselves one.
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}

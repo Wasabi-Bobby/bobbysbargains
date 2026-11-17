@@ -2,10 +2,12 @@
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import useDarkMode from '../hooks/useDarkMode'
+import useAuth from '../hooks/useAuth'
 
 function Navbar() {
     const [menuOpen, setMenuOpen] = useState(false)
     const [dark, setDark] = useDarkMode()
+    const { isAdmin } = useAuth()
 
 
     return (
@@ -28,6 +30,11 @@ function Navbar() {
                 <li className="desktop__nav__links__item">
                     <Link to="/contact" aria-label="Contact">Contact</Link>
                 </li>
+                {isAdmin && (
+                    <li className="desktop__nav__links__item">
+                        <Link to="/admin/items">Admin</Link>
+                    </li>
+                )}
             </ul>
 
             <button className='theme-toggle'
@@ -46,16 +53,21 @@ function Navbar() {
             </button>
 
             <div className="mobile__nav__container" id="mobile__nav__container" aria-hidden={!menuOpen}>
-                <ul className={`mobile__nav__links ${menuOpen ? 'active' : ''}`} role="menu" aria-orientation="vertical">
-                    <li className="mobile__nav__links__item" role="none">
-                        <Link to="/" aria-label="Home" role="menuitem">Home</Link>
+                <ul className={`mobile__nav__links ${menuOpen ? 'active' : ''}`}>
+                    <li className="mobile__nav__links__item">
+                        <Link to="/" aria-label="Home">Home</Link>
                     </li>
-                    <li className="mobile__nav__links__item" role="none">
-                        <Link to="/about" aria-label="About" role="menuitem">About</Link>
+                    <li className="mobile__nav__links__item">
+                        <Link to="/about" aria-label="About">About</Link>
                     </li>
-                    <li className="mobile__nav__links__item" role="none">
-                        <Link to="/contact" aria-label="Contact" role="menuitem">Contact</Link>
+                    <li className="mobile__nav__links__item">
+                        <Link to="/contact" aria-label="Contact">Contact</Link>
                     </li>
+                    {isAdmin && (
+                        <li className="mobile__nav__links__item">
+                            <Link to="/admin/items">Admin</Link>
+                        </li>
+                    )}
                 </ul>
             </div>
         </nav>

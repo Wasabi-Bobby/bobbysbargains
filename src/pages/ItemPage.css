@@ -1,0 +1,249 @@
+/* =====================
+   ITEM PAGE
+   ===================== */
+.item-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 24px 64px;
+}
+
+.item-page__crumbs {
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.item-page__layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+.item-page__info {
+  flex: 1 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.item-page__badges {
+  display: flex;
+  gap: 6px;
+}
+
+.item-page__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(26px, 4vw, 34px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.item-page__price {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.item-page__price-now {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 34px;
+  color: var(--price);
+}
+
+.item-page__price-now--sold {
+  color: var(--muted);
+}
+
+.item-page__price-was {
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.item-page__notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  font-weight: 500;
+}
+
+.item-page__facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px 20px;
+}
+
+.item-page__facts dt {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.item-page__facts dd {
+  margin: 2px 0 0;
+}
+
+.item-page__section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-page__subtitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.item-page__description {
+  margin: 0;
+  white-space: pre-line;
+  max-width: 65ch;
+}
+
+.item-page__muted {
+  color: var(--muted);
+}
+
+.item-page__admin {
+  margin: 0;
+}
+
+/* Gallery */
+.gallery {
+  flex: 1 1 420px;
+  min-width: 0;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gallery__main {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  max-width: 100%;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.gallery__main img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.gallery__placeholder {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.gallery__thumbs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+}
+
+.gallery__thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.gallery__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gallery__thumb[aria-current="true"] {
+  border-color: var(--text);
+}
+
+/* Question form */
+.inquiry-form {
+  margin-top: 8px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inquiry-form__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+
+.inquiry-form__intro,
+.inquiry-form--sent p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.inquiry-form__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.inquiry-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.inquiry-form__hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.inquiry-form--sent .btn {
+  align-self: flex-start;
+}
+
+@media (max-width: 600px) {
+  .item-page {
+    padding: 16px 16px 48px;
+  }
+
+  .item-page__layout {
+    gap: 20px;
+  }
+
+  .item-page__price-now {
+    font-size: 28px;
+  }
+}

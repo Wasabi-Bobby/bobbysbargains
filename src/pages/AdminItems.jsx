@@ -1,0 +1,192 @@
+import { useMemo, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import AdminGate from '../components/AdminGate'
+import AdminNav from '../components/AdminNav'
+import useListings from '../hooks/useListings'
+import { deleteListing, setItemStatus } from '../lib/listingsApi'
+import { formatPrice } from '../lib/itemStatus'
+
+const STATUS_FILTERS = [
+    { value: 'all', label: 'All' },
+    { value: 'forSale', label: 'For sale' },
+    { value: 'sold', label: 'Sold' },
+]
+
+function ManageItems() {
+    const { items, loading, error, hasMore, loadMore } = useListings()
+    const location = useLocation()
+    const [search, setSearch] = useState('')
+    const [statusFilter, setStatusFilter] = useState('all')
+    const [busyId, setBusyId] = useState(null)
+    const [confirmId, setConfirmId] = useState(null)
+    // A message passed from the edit page ("Saved changes to …")
+    const [notice, setNotice] = useState(() =>
+        location.state?.message ? { type: 'success', text: location.state.message } : null
+    )
+
+    const visible = useMemo(() => {
+        const words = search.toLowerCase().split(/\s+/).filter(Boolean)
+        return items.filter((item) => {
+            const sold = item.status === 'sold'
+            if (statusFilter === 'sold' && !sold) return false
+            if (statusFilter === 'forSale' && sold) return false
+            const title = item.title.toLowerCase()
+            return words.every((w) => title.includes(w))
+        })
+    }, [items, search, statusFilter])
+
+    async function run(id, action, successText) {
+        setBusyId(id)
+        setNotice(null)
+        try {
+            await action()
+            setNotice({ type: 'success', text: successText })
+        } catch (err) {
+            setNotice({ type: 'error', text: `Couldn't update: ${err.message}` })
+        } finally {
+            setBusyId(null)
+            setConfirmId(null)
+        }
+    }
+
+    return (
+        <main id="main-content" className="admin">
+            <AdminNav />
+            <header className="admin__header">
+                <h1 className="admin__title">Items</h1>
+                <Link to="/admin/new" className="btn btn--primary">Add listing</Link>
+            </header>
+
+            <div className="manage-toolbar">
+                <div className="admin-form__field manage-toolbar__search">
+                    <label htmlFor="item-search" className="visually-hidden">Search items</label>
+                    <input
+                        id="item-search"
+                        type="search"
+                        className="control"
+                        placeholder="Search by title"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
+                </div>
+                <div className="manage-toolbar__filters" role="group" aria-label="Show">
+                    {STATUS_FILTERS.map((f) => (
+                        <button
+                            key={f.value}
+                            type="button"
+                            className="chip"
+                            aria-pressed={statusFilter === f.value}
+                            onClick={() => setStatusFilter(f.value)}
+                        >
+                            {f.label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            <div className="admin-form__status" role="status" aria-live="polite">
+                {notice && (
+                    <p className={`admin-form__message admin-form__message--${notice.type}`}>{notice.text}</p>
+                )}
+            </div>
+
+            {error && <p className="admin-form__message admin-form__message--error">Couldn't load items: {error.message}</p>}
+
+            {loading ? (
+                <p className="admin-form__hint">Loading items…</p>
+            ) : visible.length === 0 ? (
+                <p className="admin-form__hint">No items match.</p>
+            ) : (
+                <ul className="manage-list">
+                    {visible.map((item) => {
+                        const sold = item.status === 'sold'
+                        const busy = busyId === item.id
+                        return (
+                            <li key={item.id} className={`manage-item${sold ? ' manage-item--sold' : ''}`}>
+                                <div className="manage-item__thumb">
+                                    {item.image ? <img src={item.image} alt="" loading="lazy" /> : <span aria-hidden="true">No photo</span>}
+                                </div>
+
+                                <div className="manage-item__info">
+                                    <Link to={`/item/${item.id}`} className="manage-item__title">{item.title}</Link>
+                                    <p className="manage-item__meta">
+                                        {formatPrice(item.price)} · {item.category} ·{' '}
+                                        <span className={`status-pill status-pill--${sold ? 'sold' : 'available'}`}>
+                                            {sold ? 'Sold' : 'For sale'}
+                                        </span>
+                                    </p>
+                                </div>
+
+                                <div className="manage-item__actions">
+                                    {confirmId === item.id ? (
+                                        <>
+                                            <span className="manage-item__confirm">Delete for good? Photos are removed too.</span>
+                                            <button
+                                                type="button"
+                                                className="btn btn--danger"
+                                                disabled={busy}
+                                                onClick={() => run(item.id, () => deleteListing(item), `Deleted "${item.title}".`)}
+                                            >
+                                                {busy ? 'Deleting…' : 'Delete'}
+                                            </button>
+                                            <button type="button" className="btn btn--outline" onClick={() => setConfirmId(null)}>
+                                                Cancel
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Link
+                                                to={`/admin/items/${item.id}/edit`}
+                                                className="btn btn--outline"
+                                                aria-label={`Edit ${item.title}`}
+                                            >
+                                                Edit
+                                            </Link>
+                                            <button
+                                                type="button"
+                                                className="btn btn--outline"
+                                                disabled={busy}
+                                                aria-label={sold ? `Mark ${item.title} for sale again` : `Mark ${item.title} sold`}
+                                                onClick={() => run(
+                                                    item.id,
+                                                    () => setItemStatus(item.id, sold ? 'available' : 'sold'),
+                                                    sold ? `"${item.title}" is for sale again.` : `Marked "${item.title}" sold.`
+                                                )}
+                                            >
+                                                {sold ? 'Mark for sale' : 'Mark sold'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn--text-danger"
+                                                aria-label={`Delete ${item.title}`}
+                                                onClick={() => setConfirmId(item.id)}
+                                            >
+                                                Delete
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            </li>
+                        )
+                    })}
+                </ul>
+            )}
+
+            {hasMore && (
+                <div className="listings__more">
+                    <button type="button" className="btn btn--outline" onClick={loadMore}>Load more</button>
+                </div>
+            )}
+        </main>
+    )
+}
+
+function AdminItems() {
+    return (
+        <AdminGate>
+            <ManageItems />
+        </AdminGate>
+    )
+}
+
+export default AdminItems
