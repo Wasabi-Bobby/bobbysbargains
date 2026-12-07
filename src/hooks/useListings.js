@@ -4,12 +4,14 @@ import { db, isFirebaseConfigured } from '../lib/firebase'
 import { SAMPLE_ITEMS } from '../lib/sampleItems'
 
 const PAGE_SIZE = 48
+// While someone is searching, load up to this many so the search covers (nearly) everything
+export const SEARCH_LOAD = 500
 
 /**
  * Live list of items, newest first. Cards update on their own when an item
  * is reserved or sold, because onSnapshot pushes every change.
  */
-export default function useListings() {
+export default function useListings({ minCount = 0 } = {}) {
     const [pages, setPages] = useState(1)
     const [state, setState] = useState({
         items: isFirebaseConfigured ? [] : SAMPLE_ITEMS,
@@ -21,7 +23,7 @@ export default function useListings() {
     useEffect(() => {
         if (!isFirebaseConfigured) return
 
-        const max = PAGE_SIZE * pages
+        const max = Math.max(PAGE_SIZE * pages, minCount)
         const q = query(collection(db, 'items'), orderBy('createdAt', 'desc'), limit(max))
 
         return onSnapshot(
@@ -37,7 +39,7 @@ export default function useListings() {
             },
             (error) => setState((prev) => ({ ...prev, loading: false, error }))
         )
-    }, [pages])
+    }, [pages, minCount])
 
     return { ...state, loadMore: () => setPages((n) => n + 1) }
 }

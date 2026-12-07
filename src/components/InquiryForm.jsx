@@ -3,10 +3,13 @@ import { sendInquiry } from '../lib/inquiriesApi'
 
 const EMPTY = { name: '', email: '', phone: '', zip: '', website: '' }
 
-/** "Ask about this item": saved to Firestore, shown to admins under Messages */
-function InquiryForm({ item }) {
+/**
+ * Question form, saved to Firestore and shown to admins under Messages.
+ * With an item: "Ask about this item". Without one (Contact page): a general message.
+ */
+function InquiryForm({ item = null }) {
     const [fields, setFields] = useState(EMPTY)
-    const [message, setMessage] = useState(`Hi! Is the "${item.title}" still available?`)
+    const [message, setMessage] = useState(item ? `Hi! Is the "${item.title}" still available?` : '')
     const [state, setState] = useState('idle') // 'idle' | 'sending' | 'sent' | 'error'
     const [errorText, setErrorText] = useState('')
 
@@ -55,8 +58,12 @@ function InquiryForm({ item }) {
 
     return (
         <section className="inquiry-form" aria-labelledby="inquiry-heading">
-            <h2 id="inquiry-heading" className="inquiry-form__title">Ask about this item</h2>
-            <p className="inquiry-form__intro">Questions about condition, measurements or {item.pickupOnly ? 'pickup' : 'shipping to you'}? Send us a note.</p>
+            <h2 id="inquiry-heading" className="inquiry-form__title">{item ? 'Ask about this item' : 'Send us a message'}</h2>
+            <p className="inquiry-form__intro">
+                {item
+                    ? `Questions about condition, measurements or ${item.pickupOnly ? 'pickup' : 'shipping to you'}? Send us a note.`
+                    : "Questions, shipping quotes, or something you're hoping we'll find? We'll reply by email."}
+            </p>
 
             <form onSubmit={handleSubmit} className="inquiry-form__fields">
                 <div className="inquiry-form__row">
@@ -78,9 +85,11 @@ function InquiryForm({ item }) {
                         <input id="inq-phone" className="control" type="tel" maxLength={30} autoComplete="tel"
                             value={fields.phone} onChange={setField('phone')} />
                     </div>
-                    {!item.pickupOnly && (
+                    {!item?.pickupOnly && (
                         <div className="admin-form__field">
-                            <label htmlFor="inq-zip" className="admin-form__label">ZIP code, for a shipping quote</label>
+                            <label htmlFor="inq-zip" className="admin-form__label">
+                                {item ? 'ZIP code, for a shipping quote' : 'ZIP code, optional'}
+                            </label>
                             <input id="inq-zip" className="control" inputMode="numeric" maxLength={10} autoComplete="postal-code"
                                 value={fields.zip} onChange={setField('zip')} />
                         </div>

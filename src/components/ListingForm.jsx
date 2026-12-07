@@ -11,7 +11,20 @@ function toFields(item) {
         wasPrice: item?.wasPrice != null ? String(item.wasPrice) : '',
         description: item?.description ?? '',
         weightLb: item?.weightLb != null ? String(item.weightLb) : '',
+        lengthIn: item?.box?.lengthIn != null ? String(item.box.lengthIn) : '',
+        widthIn: item?.box?.widthIn != null ? String(item.box.widthIn) : '',
+        heightIn: item?.box?.heightIn != null ? String(item.box.heightIn) : '',
         pickupOnly: item?.pickupOnly ?? false,
+    }
+}
+
+/** A draft of the text fields, kept in this browser in case the app closes mid-listing */
+function readDraft(key) {
+    if (!key) return null
+    try {
+        return JSON.parse(localStorage.getItem(key))
+    } catch {
+        return null
     }
 }
 
@@ -21,21 +34,45 @@ function toPhotos(item) {
 }
 
 /**
- * The listing form, used for both "Add listing" and "Edit".
- * - onSubmit(fields, photos) does the saving and may throw; photos are [{ url, file? }].
+ * The listing form, used for Add listing, Edit, and finishing drafts.
+ * - actions: the buttons. The first is the main one (Ctrl+Enter, required fields enforced).
+ *   Others (e.g. "Save as draft") skip the required-field check.
+ * - onSubmit(fields, photos, onProgress, actionValue) does the saving and may throw.
+ *   It can return a message to show after a reset. photos are [{ url, file? }].
  * - resetAfterSave clears the form for the next item but keeps category + condition.
+ * - draftKey (optional) keeps typed text in this browser until it's saved.
  */
-function ListingForm({ initialItem = null, submitLabel, onSubmit, resetAfterSave = false }) {
-    const [fields, setFields] = useState(() => toFields(initialItem))
-    const [category, setCategory] = useState(initialItem?.category ?? '')
-    const [condition, setCondition] = useState(initialItem?.condition ?? 'Good')
+function ListingForm({
+    initialItem = null,
+    submitLabel = 'Save',
+    actions = null,
+    onSubmit,
+    resetAfterSave = false,
+    draftKey = null,
+}) {
+    const buttons = actions ?? [{ value: 'save', label: submitLabel }]
+    const [draft] = useState(() => readDraft(draftKey))
+    const [fields, setFields] = useState(() => ({ ...toFields(initialItem), ...draft?.fields }))
+    const [category, setCategory] = useState(draft?.category ?? initialItem?.category ?? '')
+    const [condition, setCondition] = useState(draft?.condition ?? initialItem?.condition ?? 'Good')
     const [photos, setPhotos] = useState(() => toPhotos(initialItem)) // [{ id, url, file? }]
-    const [saving, setSaving] = useState(false)
-    const [message, setMessage] = useState(null) // { type: 'success' | 'error', text }
+    const [saving, setSaving] = useState(null) // the action being saved, or null
+    const [progress, setProgress] = useState('')
+    const [message, setMessage] = useState(() =>
+        draft?.fields?.title || draft?.fields?.price
+            ? { type: 'info', text: 'We kept what you typed last time. Add the photos again before saving.' }
+            : null
+    ) // { type: 'success' | 'error' | 'info', text }
     const [dragging, setDragging] = useState(false)
+    // Open "More details" straight away when editing something that already has them
+    const [extrasOpen] = useState(() => {
+        const f = toFields(initialItem)
+        return Boolean(f.wasPrice || f.description || f.weightLb || f.lengthIn || f.pickupOnly)
+    })
 
     const formRef = useRef(null)
     const fileInputRef = useRef(null)
+    const cameraInputRef = useRef(null)
     const addPhotosRef = useRef(null)
     const photosRef = useRef(photos)
 
@@ -44,6 +81,16 @@ function ListingForm({ initialItem = null, submitLabel, onSubmit, resetAfterSave
         photosRef.current = photos
     }, [photos])
     useEffect(() => () => photosRef.current.forEach((p) => p.file && URL.revokeObjectURL(p.url)), [])
+
+    // Keep the typed text if the phone app gets closed (photos can't be kept this way)
+    useEffect(() => {
+        if (!draftKey) return
+        try {
+            localStorage.setItem(draftKey, JSON.stringify({ fields, category, condition }))
+        } catch {
+            // Storage blocked (private browsing): drafts just aren't kept
+        }
+    }, [draftKey, fields, category, condition])
 
     const setField = (key) => (e) => setFields((prev) => ({ ...prev, [key]: e.target.value }))
 
@@ -71,23 +118,31 @@ function ListingForm({ initialItem = null, submitLabel, onSubmit, resetAfterSave
         e.preventDefault()
         if (saving) return
 
-        setSaving(true)
+        // Which button was pressed (Ctrl+Enter has no button, so it's the main action)
+        const action = e.nativeEvent.submitter?.value || buttons[0].value
+        setSaving(action)
         setMessage(null)
         try {
             const title = fields.title.trim()
-            await onSubmit({ ...fields, category, condition }, photos)
+            const onProgress = (done, total) =>
+                setProgress(total > 0 && done < total ? `Uploading photos ${done} of ${total}…` : 'Saving…')
+            const resultText = await onSubmit({ ...fields, category, condition }, photos, onProgress, action)
 
             if (resetAfterSave) {
                 photos.forEach((p) => p.file && URL.revokeObjectURL(p.url))
                 setPhotos([])
                 setFields(toFields(null))
-                setMessage({ type: 'success', text: `Listed "${title}". Category and condition are kept for the next one.` })
+                setMessage({
+                    type: 'success',
+                    text: resultText ?? `Listed "${title}". Category and condition are kept for the next one.`,
+                })
                 addPhotosRef.current?.focus()
             }
         } catch (err) {
             setMessage({ type: 'error', text: `Couldn't save: ${err.message}` })
         } finally {
-            setSaving(false)
+            setSaving(null)
+            setProgress('')
         }
     }
 
@@ -110,6 +165,15 @@ function ListingForm({ initialItem = null, submitLabel, onSubmit, resetAfterSave
                     onDragLeave={() => setDragging(false)}
                     onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files) }}
                 >
+                    {/* Opens the camera straight away on phones */}
+                    <input
+                        ref={cameraInputRef}
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        hidden
+                        onChange={(e) => { addFiles(e.target.files); e.target.value = '' }}
+                    />
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -118,17 +182,28 @@ function ListingForm({ initialItem = null, submitLabel, onSubmit, resetAfterSave
                         hidden
                         onChange={(e) => { addFiles(e.target.files); e.target.value = '' }}
                     />
-                    <button
-                        ref={addPhotosRef}
-                        type="button"
-                        className="btn btn--outline"
-                        aria-describedby="photos-label photos-hint"
-                        onClick={() => fileInputRef.current?.click()}
-                    >
-                        Add photos
-                    </button>
+                    <div className="photo-drop__buttons">
+                        <button
+                            type="button"
+                            className="btn btn--primary photo-drop__camera"
+                            aria-describedby="photos-label"
+                            onClick={() => cameraInputRef.current?.click()}
+                        >
+                            Take photo
+                        </button>
+                        <button
+                            ref={addPhotosRef}
+                            type="button"
+                            className="btn btn--outline"
+                            aria-describedby="photos-label photos-hint"
+                            onClick={() => fileInputRef.current?.click()}
+                        >
+                            Choose photos
+                        </button>
+                    </div>
                     <p id="photos-hint" className="admin-form__hint">
-                        Or drag them here. On a phone you can take them with the camera. The first photo is the cover.
+                        <span className="photo-drop__desktop-hint">Or drag them here. </span>
+                        The first photo is the cover. {photos.length > 0 && `${photos.length} added.`}
                     </p>
                 </div>
 
@@ -167,13 +242,14 @@ function ListingForm({ initialItem = null, submitLabel, onSubmit, resetAfterSave
                     required
                     maxLength={120}
                     autoComplete="off"
+                    autoCapitalize="sentences"
                     placeholder="e.g. Cast iron skillet, 10 in"
                     value={fields.title}
                     onChange={setField('title')}
                 />
             </div>
 
-            {/* Prices */}
+            {/* Price + category side by side on wider screens */}
             <div className="admin-form__row">
                 <div className="admin-form__field">
                     <label htmlFor="price" className="admin-form__label">Price ($)</label>
@@ -190,37 +266,20 @@ function ListingForm({ initialItem = null, submitLabel, onSubmit, resetAfterSave
                     />
                 </div>
                 <div className="admin-form__field">
-                    <label htmlFor="was-price" className="admin-form__label">Was price ($), optional</label>
-                    <input
-                        id="was-price"
+                    <label htmlFor="category" className="admin-form__label">Category</label>
+                    <select
+                        id="category"
                         className="control"
-                        type="number"
-                        inputMode="decimal"
-                        min="0"
-                        step="0.01"
-                        aria-describedby="was-price-hint"
-                        value={fields.wasPrice}
-                        onChange={setField('wasPrice')}
-                    />
-                    <p id="was-price-hint" className="admin-form__hint">Only if it's been marked down. Shows a "Price drop" badge.</p>
+                        required
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                    >
+                        <option value="" disabled>Choose a category</option>
+                        {ITEM_CATEGORIES.map((c) => (
+                            <option key={c} value={c}>{c}</option>
+                        ))}
+                    </select>
                 </div>
-            </div>
-
-            {/* Category */}
-            <div className="admin-form__field">
-                <label htmlFor="category" className="admin-form__label">Category</label>
-                <select
-                    id="category"
-                    className="control"
-                    required
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                >
-                    <option value="" disabled>Choose a category</option>
-                    {ITEM_CATEGORIES.map((c) => (
-                        <option key={c} value={c}>{c}</option>
-                    ))}
-                </select>
             </div>
 
             {/* Condition */}
@@ -242,49 +301,91 @@ function ListingForm({ initialItem = null, submitLabel, onSubmit, resetAfterSave
                 </div>
             </fieldset>
 
-            {/* Shipping */}
-            <fieldset className="admin-form__field admin-form__fieldset">
-                <legend className="admin-form__label">Shipping</legend>
-                <div className="admin-form__row">
+            {/* Optional fields, folded away so the phone form stays short */}
+            <details className="admin-form__more" open={extrasOpen}>
+                <summary className="admin-form__more-summary">More details (optional)</summary>
+
+                <div className="admin-form__more-body">
                     <div className="admin-form__field">
-                        <label htmlFor="weight" className="admin-form__label admin-form__label--sub">Packed weight (lb), optional</label>
+                        <label htmlFor="description" className="admin-form__label">Description</label>
+                        <textarea
+                            id="description"
+                            className="control admin-form__textarea"
+                            rows={4}
+                            maxLength={4000}
+                            placeholder="Size, brand, flaws, anything a buyer would ask about"
+                            value={fields.description}
+                            onChange={setField('description')}
+                        />
+                    </div>
+
+                    <div className="admin-form__field">
+                        <label htmlFor="was-price" className="admin-form__label">Was price ($)</label>
                         <input
-                            id="weight"
+                            id="was-price"
                             className="control"
                             type="number"
                             inputMode="decimal"
                             min="0"
-                            step="0.1"
-                            aria-describedby="weight-hint"
-                            value={fields.weightLb}
-                            onChange={setField('weightLb')}
+                            step="0.01"
+                            aria-describedby="was-price-hint"
+                            value={fields.wasPrice}
+                            onChange={setField('wasPrice')}
                         />
-                        <p id="weight-hint" className="admin-form__hint">Weight in the box. Used later to work out shipping costs.</p>
+                        <p id="was-price-hint" className="admin-form__hint">Only if it's been marked down. Shows a "Price drop" badge.</p>
                     </div>
-                </div>
-                <label className="admin-form__check">
-                    <input
-                        type="checkbox"
-                        checked={fields.pickupOnly}
-                        onChange={(e) => setFields((prev) => ({ ...prev, pickupOnly: e.target.checked }))}
-                    />
-                    Local pickup only (too big or fragile to ship)
-                </label>
-            </fieldset>
 
-            {/* Description */}
-            <div className="admin-form__field">
-                <label htmlFor="description" className="admin-form__label">Description, optional</label>
-                <textarea
-                    id="description"
-                    className="control admin-form__textarea"
-                    rows={4}
-                    maxLength={4000}
-                    placeholder="Size, brand, flaws, anything a buyer would ask about"
-                    value={fields.description}
-                    onChange={setField('description')}
-                />
-            </div>
+                    <fieldset className="admin-form__field admin-form__fieldset">
+                        <legend className="admin-form__label">Shipping</legend>
+                        <div className="admin-form__field">
+                            <label htmlFor="weight" className="admin-form__label admin-form__label--sub">Packed weight (lb)</label>
+                            <input
+                                id="weight"
+                                className="control admin-form__short"
+                                type="number"
+                                inputMode="decimal"
+                                min="0"
+                                step="0.1"
+                                value={fields.weightLb}
+                                onChange={setField('weightLb')}
+                            />
+                        </div>
+                        <div className="admin-form__field">
+                            <span className="admin-form__label admin-form__label--sub" id="box-label">Box size (inches)</span>
+                            <div className="box-size" role="group" aria-labelledby="box-label" aria-describedby="box-hint">
+                                {[
+                                    ['lengthIn', 'Length'],
+                                    ['widthIn', 'Width'],
+                                    ['heightIn', 'Height'],
+                                ].map(([key, label]) => (
+                                    <div key={key} className="box-size__field">
+                                        <label htmlFor={`box-${key}`} className="box-size__label">{label}</label>
+                                        <input
+                                            id={`box-${key}`}
+                                            className="control"
+                                            type="number"
+                                            inputMode="decimal"
+                                            min="0"
+                                            step="0.5"
+                                            value={fields[key]}
+                                            onChange={setField(key)}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                            <p id="box-hint" className="admin-form__hint">Weight and box size are needed later for shipping prices by ZIP.</p>
+                        </div>
+                        <label className="admin-form__check">
+                            <input
+                                type="checkbox"
+                                checked={fields.pickupOnly}
+                                onChange={(e) => setFields((prev) => ({ ...prev, pickupOnly: e.target.checked }))}
+                            />
+                            Local pickup only (too big or fragile to ship)
+                        </label>
+                    </fieldset>
+                </div>
+            </details>
 
             <div className="admin-form__status" role="status" aria-live="polite">
                 {message && (
@@ -293,10 +394,19 @@ function ListingForm({ initialItem = null, submitLabel, onSubmit, resetAfterSave
             </div>
 
             <div className="admin-form__actions">
-                <button type="submit" className="btn btn--primary" disabled={saving}>
-                    {saving ? 'Saving…' : submitLabel}
-                </button>
-                <span className="admin-form__hint admin-form__shortcut">or press Ctrl + Enter</span>
+                {buttons.map((b, i) => (
+                    <button
+                        key={b.value}
+                        type="submit"
+                        value={b.value}
+                        formNoValidate={i > 0}
+                        className={`btn ${i === 0 ? 'btn--primary' : 'btn--outline'}`}
+                        disabled={saving !== null}
+                    >
+                        {saving === b.value ? progress || 'Saving…' : b.label}
+                    </button>
+                ))}
+                <span className="admin-form__hint admin-form__shortcut">Ctrl + Enter = {buttons[0].label}</span>
             </div>
         </form>
     )

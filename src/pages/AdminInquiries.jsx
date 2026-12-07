@@ -70,11 +70,11 @@ function Inbox() {
                                 <span className="inquiry__date">{formatDate(q.createdAt, { withTime: true })}</span>
                             </div>
 
-                            {q.itemId && (
-                                <p className="inquiry__about">
-                                    About <Link to={`/item/${q.itemId}`}>{q.itemTitle}</Link>
-                                </p>
-                            )}
+                            <p className="inquiry__about">
+                                {q.itemId
+                                    ? <>About <Link to={`/item/${q.itemId}`}>{q.itemTitle}</Link></>
+                                    : 'General message from the Contact page'}
+                            </p>
 
                             <p className="inquiry__message">{q.message}</p>
 

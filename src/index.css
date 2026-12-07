@@ -293,3 +293,157 @@ theme-toggle button
     display: block;
   }
 }
+/* =====================
+   APP SHELL (keeps the footer at the bottom on short pages)
+   ===================== */
+.app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app > main {
+  flex: 1 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* =====================
+   FOOTER
+   ===================== */
+.footer {
+  margin-top: 48px;
+  border-top: 2px solid var(--border);
+  background: var(--nav-bg);
+}
+
+.footer__inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px 24px calc(28px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+
+.footer__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 20px;
+}
+
+.footer__tagline,
+.footer__small {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.footer__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.footer__nav a:hover {
+  text-decoration: underline;
+}
+
+.footer__small {
+  width: 100%;
+}
+
+/* =====================
+   ADMIN QUICK ADD (phones only)
+   ===================== */
+.quick-add {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .quick-add {
+    position: fixed;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 150;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 56px;
+    padding: 0 20px 0 16px;
+    border-radius: 28px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  }
+
+  /* leave room so the button never covers the last thing on the page (admins only) */
+  .app:has(.quick-add) {
+    padding-bottom: 72px;
+  }
+}
+
+/* =====================
+   MOBILE MENU FIXES
+   ===================== */
+.mobile__nav__container {
+  background: var(--nav-bg);
+  border: 1px solid var(--line);
+}
+
+.mobile__nav__links__item a {
+  min-height: var(--control-h);
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  nav.nav {
+    padding: 0.75rem 1rem;
+  }
+
+  /* push the theme toggle next to the menu button instead of the middle */
+  .theme-toggle {
+    margin-left: auto;
+  }
+}
+
+/* =====================
+   NEW-MESSAGE BADGE
+   ===================== */
+.msg-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--hold);
+  color: var(--on-hold);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.mobile__nav__button .msg-badge {
+  margin-left: 2px;
+  vertical-align: top;
+}

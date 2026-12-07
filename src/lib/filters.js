@@ -11,6 +11,7 @@ export const QUICK_PRICES = [5, 10, 25, 50, 100]
 
 export const DEFAULT_FILTERS =
 {
+    search: '',
     category: 'All',
     priceMin: '',
     priceMax: '',
@@ -47,13 +48,25 @@ export function applyFilters(items, filters) {
     const min = filters.priceMin === '' ? 0 : Number(filters.priceMin)
     const max = filters.priceMax === '' ? Infinity : Number(filters.priceMax)
 
+    const words = filters.search.toLowerCase().split(/\s+/).filter(Boolean)
+
     return items.filter((item) =>
+        matchesSearch(item, words) &&
         (filters.category === 'All' || item.category === filters.category) &&
         item.price >= min &&
         item.price <= max &&
         (filters.conditions.length === 0 || filters.conditions.includes(item.condition)) &&
         (!filters.isNew || isNew(item)) &&
         !(filters.hideSold && item.status === 'sold'))
+}
+
+/** Every typed word must appear somewhere (partial words count: "skil" finds "skillet") */
+export function matchesSearch(item, words) {
+    if (words.length === 0) return true
+    const haystack = [item.title, item.category, item.condition, item.description, ...(item.keywords ?? [])]
+        .join(' ')
+        .toLowerCase()
+    return words.every((w) => haystack.includes(w))
 }
 
 function priceLabel({ priceMin, priceMax }) {
@@ -72,6 +85,10 @@ function priceLabel({ priceMin, priceMax }) {
 /** Each active filter becomes a chip with the change that removes it */
 export function buildChips(filters) {
     const chips = []
+
+    if (filters.search.trim()) {
+        chips.push({ key: 'search', label: `"${filters.search.trim()}"`, reset: { search: '' } })
+    }
 
     if (filters.category !== 'All') {
         chips.push({ key: 'category', label: filters.category, reset: { category: 'All' } })

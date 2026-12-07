@@ -1,0 +1,156 @@
+/* =====================
+   ABOUT / CONTACT / 404
+   ===================== */
+.info-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.info-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 65ch;
+}
+
+.info-page__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(28px, 5vw, 42px);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.info-page__lede {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.info-page__section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info-page__subtitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.info-page__text {
+  margin: 0;
+  max-width: 65ch;
+  line-height: 1.6;
+}
+
+.info-page__cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.promise-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.promise-list__item {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.promise-list__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.promise-list__text {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.info-page__layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: flex-start;
+}
+
+.info-page__main {
+  flex: 999 1 420px;
+  min-width: 0;
+}
+
+.info-page__main .inquiry-form {
+  margin-top: 0;
+}
+
+.info-card {
+  flex: 1 1 260px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info-card__list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info-card__list dt {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.info-card__list dd {
+  margin: 2px 0 0;
+}
+
+.info-card__social {
+  margin: 0;
+  display: flex;
+  gap: 16px;
+}
+
+@media (max-width: 600px) {
+  .info-page {
+    padding: 24px 16px 48px;
+    gap: 24px;
+  }
+
+  .info-page__lede {
+    font-size: 16px;
+  }
+}

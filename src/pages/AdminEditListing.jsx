@@ -10,8 +10,8 @@ function EditListing() {
     const { item, loading, error } = useItem(id)
     const navigate = useNavigate()
 
-    async function handleSave(fields, photos) {
-        await updateListing(item, fields, photos)
+    async function handleSave(fields, photos, onProgress) {
+        await updateListing(item, fields, photos, onProgress)
         navigate('/admin/items', { state: { message: `Saved changes to "${fields.title.trim()}".` } })
     }
 

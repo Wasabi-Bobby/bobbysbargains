@@ -5,7 +5,7 @@ import ItemGrid from '../components/ItemGrid'
 import { DEFAULT_FILTERS, SORT_OPTIONS, applyFilters, buildChips } from '../lib/filters'
 import { getDisplayStatus } from '../lib/itemStatus'
 import useNow from '../lib/useNow'
-import useListings from '../hooks/useListings'
+import useListings, { SEARCH_LOAD } from '../hooks/useListings'
 import useAuth from '../hooks/useAuth'
 import './Listings.css'
 
@@ -21,7 +21,8 @@ function Listings() {
 
     const { user } = useAuth()
     const uid = user?.uid ?? null
-    const { items, loading, error, hasMore, loadMore } = useListings()  // sample data until Firebase is configured
+    const searching = filters.search.trim() !== ''
+    const { items, loading, error, hasMore, loadMore } = useListings({ minCount: searching ? SEARCH_LOAD : 0 })  // sample data until Firebase is configured
 
     // 1. Work out each item's on-screen status
     const withStatus = useMemo(
@@ -69,10 +70,33 @@ function Listings() {
         window.scrollTo(0, 0)
     }, [])
 
-    const heading = filters.category === 'All' ? 'All listings' : filters.category
+    const heading = searching
+        ? `Results for "${filters.search.trim()}"`
+        : filters.category === 'All' ? 'All listings' : filters.category
 
     return (
         <main id="main-content" className="listings">
+            <form
+                role="search"
+                className="listings__search"
+                onSubmit={(e) => {
+                    e.preventDefault()
+                    e.currentTarget.querySelector('input')?.blur() // hides the phone keyboard
+                }}
+            >
+                <label htmlFor="listing-search" className="visually-hidden">Search listings</label>
+                <input
+                    id="listing-search"
+                    type="search"
+                    className="control listings__search-input"
+                    placeholder="Search: lamp, skillet, jeans…"
+                    enterKeyHint="search"
+                    autoComplete="off"
+                    value={filters.search}
+                    onChange={(e) => updateFilters({ search: e.target.value })}
+                />
+            </form>
+
             <header className="listings__header">
                 <div>
                     <h1 className="listings__title">{heading}</h1>

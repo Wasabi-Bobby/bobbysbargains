@@ -506,3 +506,18 @@
     background: var(--bg);
   }
 }
+
+/* =====================
+   SEARCH
+   ===================== */
+.listings__search {
+  margin-bottom: 20px;
+}
+
+.listings__search-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 16px;
+  font-size: 16px; /* 16px+ stops iPhones zooming in when the box is tapped */
+}
