@@ -6,6 +6,9 @@ import AdminReminders from '../components/AdminReminders'
 import useListings, { SEARCH_LOAD } from '../hooks/useListings'
 import { changePrice, deleteListing, setItemStatus } from '../lib/listingsApi'
 import { formatPrice } from '../lib/itemStatus'
+import { getLocation } from '../lib/config'
+import { parseMoney } from '../lib/validate'
+import FieldError from '../components/FieldError'
 
 const STATUS_FILTERS = [
     { value: 'all', label: 'All' },
@@ -22,6 +25,7 @@ function ManageItems() {
     // Only one row is "open" at a time: { id, mode: 'more' | 'price' | 'delete' }
     const [openRow, setOpenRow] = useState(null)
     const [priceInput, setPriceInput] = useState('')
+    const [priceError, setPriceError] = useState('')
     // A message passed from the edit page ("Saved changes to …")
     const [notice, setNotice] = useState(() =>
         location.state?.message ? { type: 'success', text: location.state.message } : null
@@ -45,6 +49,7 @@ function ManageItems() {
     }
 
     function startPrice(item) {
+        setPriceError('')
         setPriceInput(String(item.price))
         setOpenRow({ id: item.id, mode: 'price' })
     }
@@ -65,8 +70,12 @@ function ManageItems() {
 
     function savePrice(e, item) {
         e.preventDefault()
-        const price = Number(priceInput)
-        if (priceInput === '' || !(price >= 0)) return
+        const price = parseMoney(priceInput)
+        if (!(price > 0)) {
+            setPriceError('Use a price like 12 or 12.50 (more than $0 and under $100,000).')
+            return
+        }
+        setPriceError('')
         const text = price < item.price
             ? `Marked down "${item.title}" to ${formatPrice(price)}. It now shows a Price drop badge.`
             : `"${item.title}" is now ${formatPrice(price)}.`
@@ -88,6 +97,7 @@ function ManageItems() {
                     <label htmlFor="item-search" className="visually-hidden">Search items</label>
                     <input
                         id="item-search"
+                        maxLength={80}
                         type="search"
                         className="control"
                         placeholder="Search by title"
@@ -143,7 +153,8 @@ function ManageItems() {
                                         {item.wasPrice != null && !sold && (
                                             <> <s><span className="visually-hidden">was </span>{formatPrice(item.wasPrice)}</s></>
                                         )}
-                                        {' · '}{item.category}{' · '}
+                                        {' · '}{item.category}
+                                        {getLocation(item.location) ? ` · ${getLocation(item.location).short}` : ''}{' · '}
                                         <span className={`status-pill status-pill--${sold ? 'sold' : 'available'}`}>
                                             {sold ? 'Sold' : 'For sale'}
                                         </span>
@@ -199,7 +210,7 @@ function ManageItems() {
                                         )}
 
                                         {mode === 'price' && (
-                                            <form className="manage-item__price-form" onSubmit={(e) => savePrice(e, item)}>
+                                            <form className="manage-item__price-form" onSubmit={(e) => savePrice(e, item)} noValidate>
                                                 <label htmlFor={`price-${item.id}`} className="admin-form__label admin-form__label--sub">
                                                     New price ($)
                                                 </label>
@@ -210,10 +221,13 @@ function ManageItems() {
                                                     inputMode="decimal"
                                                     min="0"
                                                     step="0.01"
+                                                    max="99999.99"
                                                     required
                                                     autoFocus
+                                                    aria-invalid={priceError ? 'true' : undefined}
+                                                    aria-describedby={priceError ? `price-${item.id}-error` : undefined}
                                                     value={priceInput}
-                                                    onChange={(e) => setPriceInput(e.target.value)}
+                                                    onChange={(e) => { setPriceInput(e.target.value); setPriceError('') }}
                                                 />
                                                 <button type="submit" className="btn btn--primary" disabled={busy}>
                                                     {busy ? 'Saving…' : 'Save'}
@@ -221,6 +235,7 @@ function ManageItems() {
                                                 <button type="button" className="btn btn--outline" onClick={() => setOpenRow(null)}>
                                                     Cancel
                                                 </button>
+                                                <FieldError id={`price-${item.id}-error`} message={priceError} />
                                                 <p className="admin-form__hint manage-item__price-hint">
                                                     Lower than {formatPrice(item.price)} adds a "Price drop" badge automatically.
                                                 </p>

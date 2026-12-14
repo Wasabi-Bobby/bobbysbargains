@@ -4,6 +4,7 @@ import AdminGate from '../components/AdminGate'
 import AdminNav from '../components/AdminNav'
 import { XIcon } from '../components/icons'
 import { CATEGORIES, CONDITIONS } from '../lib/filters'
+import { DEFAULT_LOCATION, LOCATIONS } from '../lib/config'
 import { createDraftsFromPhotos } from '../lib/listingsApi'
 
 const ITEM_CATEGORIES = CATEGORIES.filter((c) => c !== 'All')
@@ -16,6 +17,7 @@ function BatchUpload() {
     const [photos, setPhotos] = useState([]) // [{ id, file, url }]
     const [category, setCategory] = useState('')
     const [condition, setCondition] = useState('Good')
+    const [location, setLocation] = useState(DEFAULT_LOCATION)
     const [state, setState] = useState('idle') // idle | uploading | done | error
     const [progress, setProgress] = useState({ done: 0, total: 0 })
     const [errorText, setErrorText] = useState('')
@@ -51,7 +53,7 @@ function BatchUpload() {
         const files = photos.map((p) => p.file)
         let done = 0
         try {
-            await createDraftsFromPhotos(files, { category, condition }, (d, total) => {
+            await createDraftsFromPhotos(files, { category, condition, location }, (d, total) => {
                 done = d
                 setProgress({ done: d, total })
             })
@@ -127,6 +129,13 @@ function BatchUpload() {
                             onChange={(e) => setCategory(e.target.value)}>
                             <option value="">Mixed / decide later</option>
                             {ITEM_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                    </div>
+                    <div className="admin-form__field">
+                        <label htmlFor="batch-location" className="admin-form__label">Where are they?</label>
+                        <select id="batch-location" className="control" value={location} disabled={uploading}
+                            onChange={(e) => setLocation(e.target.value)}>
+                            {LOCATIONS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
                         </select>
                     </div>
                     <div className="admin-form__field">

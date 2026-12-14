@@ -850,3 +850,23 @@
   height: 10px;
   accent-color: var(--accent);
 }
+
+/* =====================
+   FIELD ERRORS
+   ===================== */
+.field-error {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--price);
+}
+
+.field-error::before {
+  content: '! ';
+  font-weight: 800;
+}
+
+.control[aria-invalid="true"] {
+  border-color: var(--price);
+  border-width: 2px;
+}

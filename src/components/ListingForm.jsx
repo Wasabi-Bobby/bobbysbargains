@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { CATEGORIES, CONDITIONS } from '../lib/filters'
+import { DEFAULT_LOCATION, LOCATIONS, getLocation } from '../lib/config'
+import { cleanText, parseMeasure, parseMoney } from '../lib/validate'
 import { XIcon } from './icons'
+import FieldError from './FieldError'
 
 const ITEM_CATEGORIES = CATEGORIES.filter((c) => c !== 'All')
 
@@ -27,6 +30,67 @@ function readDraft(key) {
         return null
     }
 }
+
+/**
+ * Checks the form. strict = publishing (everything required); otherwise (drafts)
+ * only checks that whatever was typed makes sense. Returns { field: 'what to fix' }.
+ */
+function validateListing(f, { category, location, strict }) {
+    const e = {}
+    const title = cleanText(f.title, { max: 120 })
+    if (strict && title.length < 2) e.title = 'Give it a title (at least 2 characters).'
+
+    const priceText = f.price.trim()
+    const price = parseMoney(priceText)
+    if (strict && !priceText) e.price = 'Enter a price.'
+    else if (priceText && !(price > 0)) e.price = 'Use a price like 12 or 12.50 (more than $0 and under $100,000).'
+
+    if (strict && !category) e.category = 'Choose a category.'
+    if (strict && !getLocation(location)) e.location = 'Choose where the item is.'
+
+    const wasText = f.wasPrice.trim()
+    if (wasText) {
+        const was = parseMoney(wasText)
+        if (!(was > 0)) e.wasPrice = 'Use a price like 20 or 19.99, or leave it blank.'
+        else if (price > 0 && was <= price) e.wasPrice = 'The "was" price should be higher than the current price.'
+    }
+
+    if (f.weightLb.trim() && Number.isNaN(parseMeasure(f.weightLb, 150))) {
+        e.weightLb = 'Enter a weight from 0.1 to 150 lb, or leave it blank.'
+    }
+
+    const sides = [f.lengthIn, f.widthIn, f.heightIn].map((x) => x.trim())
+    const filled = sides.filter(Boolean).length
+    if (filled > 0 && filled < 3) e.box = 'Fill in all three sides, or leave them all blank.'
+    else if (filled === 3 && sides.some((x) => Number.isNaN(parseMeasure(x, 108)))) {
+        e.box = 'Each side should be from 0.1 to 108 inches.'
+    }
+    return e
+}
+
+/** The cleaned-up values that get saved */
+function cleanFields(f) {
+    const money = (x) => (x.trim() && !Number.isNaN(parseMoney(x)) ? String(parseMoney(x)) : '')
+    const measure = (x, max) => (x.trim() && !Number.isNaN(parseMeasure(x, max)) ? String(parseMeasure(x, max)) : '')
+    return {
+        ...f,
+        title: cleanText(f.title, { max: 120 }),
+        description: cleanText(f.description, { max: 4000, multiline: true }),
+        price: money(f.price),
+        wasPrice: money(f.wasPrice),
+        weightLb: measure(f.weightLb, 150),
+        lengthIn: measure(f.lengthIn, 108),
+        widthIn: measure(f.widthIn, 108),
+        heightIn: measure(f.heightIn, 108),
+    }
+}
+
+// Where each error's field is, so the first problem can be focused
+const ERROR_TARGETS = [
+    ['title', '#title'], ['price', '#price'], ['category', '#category'], ['location', 'input[name="location"]'],
+    ['wasPrice', '#was-price'], ['weightLb', '#weight'], ['box', '#box-lengthIn'],
+]
+const EXTRA_FIELDS = ['wasPrice', 'weightLb', 'box']
 
 function toPhotos(item) {
     const urls = item?.images?.length ? item.images : item?.image ? [item.image] : []
@@ -55,6 +119,8 @@ function ListingForm({
     const [fields, setFields] = useState(() => ({ ...toFields(initialItem), ...draft?.fields }))
     const [category, setCategory] = useState(draft?.category ?? initialItem?.category ?? '')
     const [condition, setCondition] = useState(draft?.condition ?? initialItem?.condition ?? 'Good')
+    const [location, setLocation] = useState(draft?.location ?? initialItem?.location ?? DEFAULT_LOCATION)
+    const [errors, setErrors] = useState({})
     const [photos, setPhotos] = useState(() => toPhotos(initialItem)) // [{ id, url, file? }]
     const [saving, setSaving] = useState(null) // the action being saved, or null
     const [progress, setProgress] = useState('')
@@ -71,6 +137,7 @@ function ListingForm({
     })
 
     const formRef = useRef(null)
+    const detailsRef = useRef(null)
     const fileInputRef = useRef(null)
     const cameraInputRef = useRef(null)
     const addPhotosRef = useRef(null)
@@ -86,13 +153,22 @@ function ListingForm({
     useEffect(() => {
         if (!draftKey) return
         try {
-            localStorage.setItem(draftKey, JSON.stringify({ fields, category, condition }))
+            localStorage.setItem(draftKey, JSON.stringify({ fields, category, condition, location }))
         } catch {
             // Storage blocked (private browsing): drafts just aren't kept
         }
-    }, [draftKey, fields, category, condition])
+    }, [draftKey, fields, category, condition, location])
 
-    const setField = (key) => (e) => setFields((prev) => ({ ...prev, [key]: e.target.value }))
+    const clearError = (key) => setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev))
+    const setField = (key) => (e) => {
+        setFields((prev) => ({ ...prev, [key]: e.target.value }))
+        clearError(['lengthIn', 'widthIn', 'heightIn'].includes(key) ? 'box' : key)
+    }
+    // Connects a field to its error message for screen readers
+    const errorProps = (key, id = `${key}-error`) => ({
+        'aria-invalid': errors[key] ? 'true' : undefined,
+        'aria-describedby': errors[key] ? id : undefined,
+    })
 
     function addFiles(fileList) {
         const added = Array.from(fileList)
@@ -120,13 +196,27 @@ function ListingForm({
 
         // Which button was pressed (Ctrl+Enter has no button, so it's the main action)
         const action = e.nativeEvent.submitter?.value || buttons[0].value
+        // The main button publishes, so everything is required; "Save as draft" is relaxed
+        const strict = buttons.findIndex((b) => b.value === action) === 0
+
+        const found = validateListing(fields, { category, location, strict })
+        setErrors(found)
+        const first = ERROR_TARGETS.find(([key]) => found[key])
+        if (first) {
+            if (EXTRA_FIELDS.includes(first[0]) && detailsRef.current) detailsRef.current.open = true
+            setMessage({ type: 'error', text: 'Please fix the highlighted fields.' })
+            requestAnimationFrame(() => formRef.current?.querySelector(first[1])?.focus())
+            return
+        }
+
         setSaving(action)
         setMessage(null)
         try {
-            const title = fields.title.trim()
+            const clean = cleanFields(fields)
+            const title = clean.title
             const onProgress = (done, total) =>
                 setProgress(total > 0 && done < total ? `Uploading photos ${done} of ${total}…` : 'Saving…')
-            const resultText = await onSubmit({ ...fields, category, condition }, photos, onProgress, action)
+            const resultText = await onSubmit({ ...clean, category, condition, location }, photos, onProgress, action)
 
             if (resetAfterSave) {
                 photos.forEach((p) => p.file && URL.revokeObjectURL(p.url))
@@ -155,7 +245,7 @@ function ListingForm({
     }
 
     return (
-        <form ref={formRef} className="admin-form" onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
+        <form ref={formRef} className="admin-form" onSubmit={handleSubmit} onKeyDown={handleKeyDown} noValidate>
             {/* Photos */}
             <div className="admin-form__field">
                 <span className="admin-form__label" id="photos-label">Photos</span>
@@ -246,7 +336,9 @@ function ListingForm({
                     placeholder="e.g. Cast iron skillet, 10 in"
                     value={fields.title}
                     onChange={setField('title')}
+                    {...errorProps('title')}
                 />
+                <FieldError id="title-error" message={errors.title} />
             </div>
 
             {/* Price + category side by side on wider screens */}
@@ -260,10 +352,13 @@ function ListingForm({
                         inputMode="decimal"
                         min="0"
                         step="0.01"
+                        max="99999.99"
                         required
                         value={fields.price}
                         onChange={setField('price')}
+                        {...errorProps('price')}
                     />
+                    <FieldError id="price-error" message={errors.price} />
                 </div>
                 <div className="admin-form__field">
                     <label htmlFor="category" className="admin-form__label">Category</label>
@@ -272,13 +367,15 @@ function ListingForm({
                         className="control"
                         required
                         value={category}
-                        onChange={(e) => setCategory(e.target.value)}
+                        onChange={(e) => { setCategory(e.target.value); clearError('category') }}
+                        {...errorProps('category')}
                     >
                         <option value="" disabled>Choose a category</option>
                         {ITEM_CATEGORIES.map((c) => (
                             <option key={c} value={c}>{c}</option>
                         ))}
                     </select>
+                    <FieldError id="category-error" message={errors.category} />
                 </div>
             </div>
 
@@ -301,8 +398,28 @@ function ListingForm({
                 </div>
             </fieldset>
 
+            {/* Location (kept for the next item, like category and condition) */}
+            <fieldset className="admin-form__field admin-form__fieldset" {...errorProps('location')}>
+                <legend className="admin-form__label">Where is it?</legend>
+                <div className="segmented">
+                    {LOCATIONS.map((l) => (
+                        <label key={l.id} className="segmented__option">
+                            <input
+                                type="radio"
+                                name="location"
+                                value={l.id}
+                                checked={location === l.id}
+                                onChange={() => { setLocation(l.id); clearError('location') }}
+                            />
+                            <span>{l.label}</span>
+                        </label>
+                    ))}
+                </div>
+                <FieldError id="location-error" message={errors.location} />
+            </fieldset>
+
             {/* Optional fields, folded away so the phone form stays short */}
-            <details className="admin-form__more" open={extrasOpen}>
+            <details ref={detailsRef} className="admin-form__more" open={extrasOpen}>
                 <summary className="admin-form__more-summary">More details (optional)</summary>
 
                 <div className="admin-form__more-body">
@@ -328,10 +445,13 @@ function ListingForm({
                             inputMode="decimal"
                             min="0"
                             step="0.01"
-                            aria-describedby="was-price-hint"
+                            max="99999.99"
+                            aria-describedby={errors.wasPrice ? 'wasPrice-error was-price-hint' : 'was-price-hint'}
+                            aria-invalid={errors.wasPrice ? 'true' : undefined}
                             value={fields.wasPrice}
                             onChange={setField('wasPrice')}
                         />
+                        <FieldError id="wasPrice-error" message={errors.wasPrice} />
                         <p id="was-price-hint" className="admin-form__hint">Only if it's been marked down. Shows a "Price drop" badge.</p>
                     </div>
 
@@ -346,9 +466,12 @@ function ListingForm({
                                 inputMode="decimal"
                                 min="0"
                                 step="0.1"
+                                max="150"
                                 value={fields.weightLb}
                                 onChange={setField('weightLb')}
+                                {...errorProps('weightLb')}
                             />
+                            <FieldError id="weightLb-error" message={errors.weightLb} />
                         </div>
                         <div className="admin-form__field">
                             <span className="admin-form__label admin-form__label--sub" id="box-label">Box size (inches)</span>
@@ -367,12 +490,16 @@ function ListingForm({
                                             inputMode="decimal"
                                             min="0"
                                             step="0.5"
+                                            max="108"
                                             value={fields[key]}
                                             onChange={setField(key)}
+                                            aria-invalid={errors.box ? 'true' : undefined}
+                                            aria-describedby={errors.box ? 'box-error' : undefined}
                                         />
                                     </div>
                                 ))}
                             </div>
+                            <FieldError id="box-error" message={errors.box} />
                             <p id="box-hint" className="admin-form__hint">Weight and box size are needed later for shipping prices by ZIP.</p>
                         </div>
                         <label className="admin-form__check">

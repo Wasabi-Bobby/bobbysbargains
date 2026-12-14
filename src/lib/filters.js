@@ -1,4 +1,5 @@
 import { toMillis, isNew } from './itemStatus'
+import { getLocation } from './config'
 
 export const CATEGORIES = [
     'All', 'Kitchen', 'Tools', 'Clothing', 'Electronics',
@@ -13,6 +14,7 @@ export const DEFAULT_FILTERS =
 {
     search: '',
     category: 'All',
+    location: 'all',
     priceMin: '',
     priceMax: '',
     conditions: [],
@@ -45,8 +47,11 @@ export const SORT_OPTIONS =
     ]
 
 export function applyFilters(items, filters) {
-    const min = filters.priceMin === '' ? 0 : Number(filters.priceMin)
-    const max = filters.priceMax === '' ? Infinity : Number(filters.priceMax)
+    let min = Number(filters.priceMin)
+    let max = Number(filters.priceMax)
+    if (filters.priceMin === '' || !Number.isFinite(min) || min < 0) min = 0
+    if (filters.priceMax === '' || !Number.isFinite(max) || max < 0) max = Infinity
+    if (min > max) [min, max] = [max, min]
 
     const words = filters.search.toLowerCase().split(/\s+/).filter(Boolean)
 
@@ -57,6 +62,7 @@ export function applyFilters(items, filters) {
         item.price <= max &&
         (filters.conditions.length === 0 || filters.conditions.includes(item.condition)) &&
         (!filters.isNew || isNew(item)) &&
+        (filters.location === 'all' || item.location === filters.location) &&
         !(filters.hideSold && item.status === 'sold'))
 }
 
@@ -105,6 +111,10 @@ export function buildChips(filters) {
             reset: { conditions: filters.conditions.filter((x) => x !== c) },
         })
     })
+
+    if (filters.location !== 'all') {
+        chips.push({ key: 'location', label: getLocation(filters.location)?.label ?? filters.location, reset: { location: 'all' } })
+    }
 
     if (filters.isNew) {
         chips.push({ key: 'isNew', label: 'New this week', reset: { isNew: false } })

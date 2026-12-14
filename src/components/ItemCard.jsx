@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { formatPrice, isNew } from '../lib/itemStatus'
 import { CheckIcon } from './icons'
-import { SHOPPING_ENABLED } from '../lib/config'
+import { SHOPPING_ENABLED, getLocation } from '../lib/config'
 
 function ItemCard({ item, inCart, onAddToCart, onNotify, onSeeSimilar }) {
     const status = item.displayStatus
@@ -91,7 +91,12 @@ function ItemCard({ item, inCart, onAddToCart, onNotify, onSeeSimilar }) {
                 <h3 className="item-card__title">
                     <Link to={`/item/${item.id}`}>{item.title}</Link>
                 </h3>
-                <p className="item-card__meta">{item.condition} · {item.category}</p>
+                <p className="item-card__meta">
+                    {item.condition} · {item.category}
+                    {getLocation(item.location) && (
+                        <> · <abbr title={getLocation(item.location).label}>{getLocation(item.location).short}</abbr></>
+                    )}
+                </p>
                 <p className="item-card__price">
                     <span className="item-card__price-now">{formatPrice(item.price)}</span>
                     {showDrop && (

@@ -7,9 +7,9 @@ import { useState } from 'react'
  */
 const REMINDERS = [
     {
-        id: 'deploy-rules-2026-12',
+        id: 'deploy-rules-2026-12-13',
         title: 'Publish the updated database rules',
-        why: 'Drafts and photo uploads need them.',
+        why: 'The new input checks and item locations need them.',
         steps: ['firebase deploy --only firestore:rules,storage'],
     },
     {

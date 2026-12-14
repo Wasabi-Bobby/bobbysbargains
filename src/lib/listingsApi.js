@@ -2,6 +2,7 @@ import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBa
 import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage'
 import { db, storage } from './firebase'
 import { compressImage } from './compressImage'
+import { DEFAULT_LOCATION, getLocation } from './config'
 
 /** Lowercase words from the title + category, for simple search later */
 export function makeKeywords(title, category) {
@@ -31,6 +32,7 @@ function itemFields(fields) {
         weightLb: toNumberOrNull(fields.weightLb),
         box: toBox(fields),
         pickupOnly: Boolean(fields.pickupOnly),
+        location: getLocation(fields.location) ? fields.location : DEFAULT_LOCATION,
         keywords: makeKeywords(fields.title, fields.category),
     }
 }

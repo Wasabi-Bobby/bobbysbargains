@@ -3,11 +3,16 @@ import { ABOUT, SITE } from '../lib/siteContent'
 import './InfoPages.css'
 
 function About() {
+    const [lede, ...rest] = ABOUT.intro
+
     return (
         <main id="main-content" className="info-page">
             <header className="info-page__header">
                 <h1 className="info-page__title">About {SITE.name}</h1>
-                <p className="info-page__lede">{ABOUT.intro}</p>
+                <p className="info-page__lede">{lede}</p>
+                {rest.map((paragraph, i) => (
+                    <p key={i} className="info-page__text">{paragraph}</p>
+                ))}
             </header>
 
             {ABOUT.story.length > 0 && (

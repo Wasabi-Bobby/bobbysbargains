@@ -11,13 +11,44 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    // ---------- Shared checks ----------
+    // A number field that may be missing/null, otherwise > lo and <= hi
+    function optionalNumber(d, key, lo, hi) {
+      return d.get(key, null) == null || (d[key] is number && d[key] > lo && d[key] <= hi);
+    }
+
+    // Box size: all three sides in inches, or nothing
+    function validBox(d) {
+      return d.get('box', null) == null || (
+        d.box is map && d.box.keys().hasOnly(['lengthIn', 'widthIn', 'heightIn']) &&
+        d.box.lengthIn is number && d.box.lengthIn > 0 && d.box.lengthIn <= 108 &&
+        d.box.widthIn is number && d.box.widthIn > 0 && d.box.widthIn <= 108 &&
+        d.box.heightIn is number && d.box.heightIn > 0 && d.box.heightIn <= 108
+      );
+    }
+
+    // Must match LOCATIONS in src/lib/config.js
+    function validLocation(d) {
+      return d.get('location', null) == null || d.location in ['fl', 'tx'];
+    }
+
+    function shortText(d, key, maxLen) {
+      return d.get(key, '') is string && d.get(key, '').size() <= maxLen;
+    }
+
     // ---------- Items ----------
     function validItem(d) {
       return d.title is string && d.title.size() > 0 && d.title.size() <= 120 &&
         d.price is number && d.price >= 0 && d.price < 100000 &&
         d.status in ['available', 'reserved', 'sold'] &&
-        (d.get('description', '') is string && d.get('description', '').size() <= 4000) &&
-        (d.get('images', []) is list && d.get('images', []).size() <= 20);
+        shortText(d, 'description', 4000) &&
+        shortText(d, 'category', 40) &&
+        shortText(d, 'condition', 40) &&
+        (d.get('images', []) is list && d.get('images', []).size() <= 20) &&
+        optionalNumber(d, 'wasPrice', 0, 99999.99) &&
+        optionalNumber(d, 'weightLb', 0, 150) &&
+        validBox(d) &&
+        validLocation(d);
     }
 
     match /items/{itemId} {
@@ -40,16 +71,21 @@ service cloud.firestore {
       return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= maxLen);
     }
 
+    // Missing, empty, or a string matching the pattern
+    function optionalPattern(d, key, pattern) {
+      return !(key in d) || d[key] == null || d[key] == '' || (d[key] is string && d[key].matches(pattern));
+    }
+
     function validInquiry(d) {
       return d.keys().hasOnly(['itemId', 'itemTitle', 'name', 'email', 'phone', 'zip', 'message', 'uid', 'status', 'createdAt']) &&
         d.keys().hasAll(['name', 'email', 'message', 'uid', 'status', 'createdAt']) &&
         optionalString(d, 'itemId', 64) &&
         optionalString(d, 'itemTitle', 120) &&
-        optionalString(d, 'phone', 30) &&
-        optionalString(d, 'zip', 10) &&
-        d.name is string && d.name.size() > 0 && d.name.size() <= 80 &&
-        d.email is string && d.email.size() <= 120 && d.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$') &&
-        d.message is string && d.message.size() > 0 && d.message.size() <= 2000 &&
+        optionalPattern(d, 'phone', '^[0-9+(). -]{7,25}$') &&
+        optionalPattern(d, 'zip', '^[0-9]{5}(-[0-9]{4})?$') &&
+        d.name is string && d.name.size() > 0 && d.name.size() <= 80 && !d.name.matches('.*[<>{}].*') &&
+        d.email is string && d.email.size() <= 120 && d.email.matches('^[^@ <>]+@[^@ <>]+[.][A-Za-z]{2,}$') &&
+        d.message is string && d.message.size() >= 2 && d.message.size() <= 2000 &&
         d.uid == request.auth.uid &&
         d.status == 'new' &&
         d.createdAt == request.time;
@@ -74,10 +110,15 @@ service cloud.firestore {
     match /drafts/{draftId} {
       allow read, delete: if isAdmin();
       allow create, update: if isAdmin() &&
-        request.resource.data.get('title', '') is string &&
-        request.resource.data.get('title', '').size() <= 120 &&
+        shortText(request.resource.data, 'title', 120) &&
+        shortText(request.resource.data, 'description', 4000) &&
         request.resource.data.get('images', []) is list &&
-        request.resource.data.get('images', []).size() <= 20;
+        request.resource.data.get('images', []).size() <= 20 &&
+        optionalNumber(request.resource.data, 'price', -1, 99999.99) &&
+        optionalNumber(request.resource.data, 'wasPrice', 0, 99999.99) &&
+        optionalNumber(request.resource.data, 'weightLb', 0, 150) &&
+        validBox(request.resource.data) &&
+        validLocation(request.resource.data);
     }
 
     // ---------- Admins ----------

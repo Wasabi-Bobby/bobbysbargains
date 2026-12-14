@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { CATEGORIES, CONDITIONS, QUICK_PRICES } from '../lib/filters'
+import { LOCATIONS } from '../lib/config'
+
+// Price boxes accept digits and one decimal point only
+const cleanPrice = (value) => value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').slice(0, 8)
 import { XIcon } from './icons'
 
 function FilterSidebar({ filters, counts, resultCount, onChange, open, onClose }) {
@@ -72,30 +76,48 @@ function FilterSidebar({ filters, counts, resultCount, onChange, open, onClose }
             </section>
 
             <section>
+                <h2 className="filters__heading">Location</h2>
+                <ul className="filters__list">
+                    {[{ id: 'all', label: 'Anywhere' }, ...LOCATIONS].map((loc) => (
+                        <li key={loc.id}>
+                            <button
+                                type="button"
+                                className="filters__cat"
+                                aria-pressed={filters.location === loc.id}
+                                onClick={() => onChange({ location: loc.id })}
+                            >
+                                <span>{loc.label}</span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+
+            <section>
                 <h2 className="filters__heading">Price</h2>
                 <div className="filters__price">
                     <label htmlFor="price-min" className="visually-hidden">Minimum price</label>
                     <input
                         id="price-min"
                         className="control"
-                        type="number"
-                        min="0"
-                        inputMode="numeric"
+                        type="text"
+                        inputMode="decimal"
+                        maxLength={8}
                         placeholder="$ Min"
                         value={filters.priceMin}
-                        onChange={(e) => onChange({ priceMin: e.target.value })}
+                        onChange={(e) => onChange({ priceMin: cleanPrice(e.target.value) })}
                     />
                     <span aria-hidden="true">–</span>
                     <label htmlFor="price-max" className="visually-hidden">Maximum price</label>
                     <input
                         id="price-max"
                         className="control"
-                        type="number"
-                        min="0"
-                        inputMode="numeric"
+                        type="text"
+                        inputMode="decimal"
+                        maxLength={8}
                         placeholder="$ Max"
                         value={filters.priceMax}
-                        onChange={(e) => onChange({ priceMax: e.target.value })}
+                        onChange={(e) => onChange({ priceMax: cleanPrice(e.target.value) })}
                     />
                 </div>
                 <div className="filters__quick">

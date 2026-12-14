@@ -5,7 +5,7 @@ import useItem from '../hooks/useItem'
 import useAuth from '../hooks/useAuth'
 import useNow from '../lib/useNow'
 import { formatDate, formatPrice, getDisplayStatus, isNew } from '../lib/itemStatus'
-import { SHIP_FROM } from '../lib/config'
+import { SHIPPING_AREA, getLocation } from '../lib/config'
 import '../styles/admin.css'
 import './ItemPage.css'
 
@@ -36,6 +36,7 @@ function ItemPage() {
     const sold = status === 'sold'
     const images = item.images?.length ? item.images : item.image ? [item.image] : []
     const showDrop = !sold && item.wasPrice != null && item.wasPrice > item.price
+    const place = getLocation(item.location)
 
     return (
         <main id="main-content" className="item-page">
@@ -81,11 +82,15 @@ function ItemPage() {
                         <div><dt>Category</dt><dd>{item.category}</dd></div>
                         {item.createdAt && <div><dt>Listed</dt><dd>{formatDate(item.createdAt)}</dd></div>}
                         <div>
+                            <dt>Location</dt>
+                            <dd>{place ? place.label : 'Ask us where this one is'}</dd>
+                        </div>
+                        <div>
                             <dt>{item.pickupOnly ? 'Pickup' : 'Shipping'}</dt>
                             <dd>
                                 {item.pickupOnly
-                                    ? `Local pickup only, in ${SHIP_FROM}`
-                                    : `Ships from ${SHIP_FROM}. Add your ZIP code below for a quote.`}
+                                    ? `Local pickup only${place ? `, near ${place.label}` : ''}.`
+                                    : `Ships within ${SHIPPING_AREA}. Add your ZIP code below for a quote, or ask about local pickup.`}
                             </dd>
                         </div>
                     </dl>

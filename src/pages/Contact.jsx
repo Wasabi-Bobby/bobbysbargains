@@ -1,5 +1,6 @@
 import InquiryForm from '../components/InquiryForm'
 import { SITE } from '../lib/siteContent'
+import { SHIPPING_AREA } from '../lib/config'
 import '../styles/admin.css'
 import './ItemPage.css'
 import './InfoPages.css'
@@ -24,16 +25,12 @@ function Contact() {
                     <h2 id="details-heading" className="info-page__subtitle">Details</h2>
                     <dl className="info-card__list">
                         <div>
-                            <dt>Location</dt>
-                            <dd>{SITE.location}</dd>
-                        </div>
-                        <div>
-                            <dt>Pickup</dt>
-                            <dd>{SITE.pickupNote || `Local pickup in ${SITE.location} can be arranged. Just ask.`}</dd>
+                            <dt>Local pickup</dt>
+                            <dd>{SITE.pickupNote || `Near ${SITE.areas}? Message us to arrange pickup.`}</dd>
                         </div>
                         <div>
                             <dt>Shipping</dt>
-                            <dd>Send your ZIP code and we'll quote shipping on any item.</dd>
+                            <dd>We ship within {SHIPPING_AREA} only. Send your ZIP code and we'll quote shipping on any item.</dd>
                         </div>
                         {SITE.email && (
                             <div>

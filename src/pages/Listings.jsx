@@ -87,6 +87,7 @@ function Listings() {
                 <label htmlFor="listing-search" className="visually-hidden">Search listings</label>
                 <input
                     id="listing-search"
+                    maxLength={80}
                     type="search"
                     className="control listings__search-input"
                     placeholder="Search: lamp, skillet, jeans…"
