@@ -22,7 +22,7 @@ const notifyTo = defineString('NOTIFY_TO', {
     description: 'Who gets alerts for new messages (comma-separated for more than one)',
 })
 const siteUrl = defineString('SITE_URL', {
-    default: 'https://bobbysbargains-fa6c5.web.app',
+    default: 'https://bobbysbargain.com',
     description: 'Your site address, used for links in the email',
 })
 
