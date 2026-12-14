@@ -7,10 +7,18 @@ import { useState } from 'react'
  */
 const REMINDERS = [
     {
-        id: 'deploy-rules-2026-12-13',
-        title: 'Publish the updated database rules',
-        why: 'The new input checks and item locations need them.',
-        steps: ['firebase deploy --only firestore:rules,storage'],
+        id: 'security-update-2026-12-14',
+        title: 'Install the security updates and publish them',
+        why: 'Updates two libraries with known security problems and tightens the database and photo rules.',
+        steps: [
+            'npm install',
+            'cd functions',
+            'npm install',
+            'cd ..',
+            'npm run build',
+            'firebase deploy --only firestore:rules,storage,functions,hosting',
+            'Commit and push (package-lock.json files included)',
+        ],
     },
     {
         id: 'email-alerts',
@@ -24,6 +32,20 @@ const REMINDERS = [
             'firebase functions:secrets:set GMAIL_APP_PASSWORD',
             'firebase deploy --only functions',
             'Send yourself a test message from the Contact page',
+        ],
+    },
+    {
+        id: 'usps-estimates',
+        title: 'Turn on USPS shipping estimates',
+        why: 'Until this is done, the Estimate box on item pages says estimates are unavailable.',
+        steps: [
+            'Create a free USPS.com business account, then sign in at developers.usps.com and choose Add App',
+            'Copy the app\'s Consumer Key and Consumer Secret',
+            'firebase functions:secrets:set USPS_CLIENT_ID',
+            'firebase functions:secrets:set USPS_CLIENT_SECRET',
+            'firebase deploy --only functions',
+            'When asked, enter the ZIP codes you ship from in Florida and Texas (kept private)',
+            'Add a packed weight to a listing and try the Estimate box on its page',
         ],
     },
     {

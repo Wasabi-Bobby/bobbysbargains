@@ -2,7 +2,7 @@ import { toMillis, isNew } from './itemStatus'
 import { getLocation } from './config'
 
 export const CATEGORIES = [
-    'All', 'Kitchen', 'Tools', 'Clothing', 'Electronics',
+    'All', 'Records', 'Kitchen', 'Tools', 'Clothing', 'Electronics',
     'Home', 'Books', 'Outdoors', 'Toys',
 ]
 

@@ -18,6 +18,7 @@ function toFields(item) {
         widthIn: item?.box?.widthIn != null ? String(item.box.widthIn) : '',
         heightIn: item?.box?.heightIn != null ? String(item.box.heightIn) : '',
         pickupOnly: item?.pickupOnly ?? false,
+        mediaMail: item?.mediaMail ?? false,
     }
 }
 
@@ -133,7 +134,7 @@ function ListingForm({
     // Open "More details" straight away when editing something that already has them
     const [extrasOpen] = useState(() => {
         const f = toFields(initialItem)
-        return Boolean(f.wasPrice || f.description || f.weightLb || f.lengthIn || f.pickupOnly)
+        return Boolean(f.wasPrice || f.description || f.weightLb || f.lengthIn || f.pickupOnly || f.mediaMail)
     })
 
     const formRef = useRef(null)
@@ -367,7 +368,13 @@ function ListingForm({
                         className="control"
                         required
                         value={category}
-                        onChange={(e) => { setCategory(e.target.value); clearError('category') }}
+                        onChange={(e) => {
+                            const next = e.target.value
+                            setCategory(next)
+                            clearError('category')
+                            // Records and books almost always qualify for USPS Media Mail
+                            if (next === 'Records' || next === 'Books') setFields((prev) => ({ ...prev, mediaMail: true }))
+                        }}
                         {...errorProps('category')}
                     >
                         <option value="" disabled>Choose a category</option>
@@ -510,6 +517,18 @@ function ListingForm({
                             />
                             Local pickup only (too big or fragile to ship)
                         </label>
+                        <label className="admin-form__check">
+                            <input
+                                type="checkbox"
+                                checked={fields.mediaMail}
+                                aria-describedby="media-mail-hint"
+                                onChange={(e) => setFields((prev) => ({ ...prev, mediaMail: e.target.checked }))}
+                            />
+                            Media Mail eligible
+                        </label>
+                        <p id="media-mail-hint" className="admin-form__hint">
+                            Records, CDs, tapes, DVDs and books (no games, magazines or comics). Adds the cheaper Media Mail price to estimates.
+                        </p>
                     </fieldset>
                 </div>
             </details>

@@ -1,5 +1,5 @@
 import { signInAnonymously } from 'firebase/auth'
-import { collection, doc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
+import { collection, deleteDoc, doc, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
 import { auth, db, isFirebaseConfigured } from './firebase'
 
 /**
@@ -35,4 +35,9 @@ export async function sendInquiry({ item, name, email, phone, zip, message }) {
 
 export function setInquiryStatus(id, status) {
     return updateDoc(doc(db, 'inquiries', id), { status })
+}
+
+/** Removes a message (and the customer's contact details in it) for good */
+export function deleteInquiry(id) {
+    return deleteDoc(doc(db, 'inquiries', id))
 }

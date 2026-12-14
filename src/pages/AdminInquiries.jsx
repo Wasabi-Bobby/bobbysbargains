@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import AdminGate from '../components/AdminGate'
 import AdminNav from '../components/AdminNav'
 import useInquiries from '../hooks/useInquiries'
-import { setInquiryStatus } from '../lib/inquiriesApi'
+import { deleteInquiry, setInquiryStatus } from '../lib/inquiriesApi'
 import { formatDate } from '../lib/itemStatus'
 
 function replyLink(q) {
@@ -19,6 +19,21 @@ function Inbox() {
 
     const newCount = inquiries.filter((q) => q.status === 'new').length
     const shown = filter === 'new' ? inquiries.filter((q) => q.status === 'new') : inquiries
+
+    const [confirmId, setConfirmId] = useState(null)
+
+    async function remove(q) {
+        setBusyId(q.id)
+        setActionError('')
+        try {
+            await deleteInquiry(q.id)
+        } catch (err) {
+            setActionError(`Couldn't delete: ${err.message}`)
+        } finally {
+            setBusyId(null)
+            setConfirmId(null)
+        }
+    }
 
     async function toggle(q) {
         setBusyId(q.id)
@@ -85,10 +100,26 @@ function Inbox() {
                             </dl>
 
                             <div className="inquiry__actions">
-                                <a href={replyLink(q)} className="btn btn--primary">Reply by email</a>
-                                <button type="button" className="btn btn--outline" disabled={busyId === q.id} onClick={() => toggle(q)}>
-                                    {q.status === 'new' ? 'Mark replied' : 'Mark as new'}
-                                </button>
+                                {confirmId === q.id ? (
+                                    <>
+                                        <span className="manage-item__confirm">Delete this message and their contact details?</span>
+                                        <button type="button" className="btn btn--danger" disabled={busyId === q.id} onClick={() => remove(q)}>
+                                            {busyId === q.id ? 'Deleting…' : 'Delete'}
+                                        </button>
+                                        <button type="button" className="btn btn--outline" onClick={() => setConfirmId(null)}>Cancel</button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <a href={replyLink(q)} className="btn btn--primary">Reply by email</a>
+                                        <button type="button" className="btn btn--outline" disabled={busyId === q.id} onClick={() => toggle(q)}>
+                                            {q.status === 'new' ? 'Mark replied' : 'Mark as new'}
+                                        </button>
+                                        <button type="button" className="btn btn--text-danger" onClick={() => setConfirmId(q.id)}
+                                            aria-label={`Delete message from ${q.name}`}>
+                                            Delete
+                                        </button>
+                                    </>
+                                )}
                             </div>
                         </li>
                     ))}

@@ -45,6 +45,8 @@ service cloud.firestore {
         shortText(d, 'category', 40) &&
         shortText(d, 'condition', 40) &&
         (d.get('images', []) is list && d.get('images', []).size() <= 20) &&
+        (d.get('keywords', []) is list && d.get('keywords', []).size() <= 80) &&
+        shortText(d, 'image', 1000) &&
         optionalNumber(d, 'wasPrice', 0, 99999.99) &&
         optionalNumber(d, 'weightLb', 0, 150) &&
         validBox(d) &&
@@ -84,7 +86,7 @@ service cloud.firestore {
         optionalPattern(d, 'phone', '^[0-9+(). -]{7,25}$') &&
         optionalPattern(d, 'zip', '^[0-9]{5}(-[0-9]{4})?$') &&
         d.name is string && d.name.size() > 0 && d.name.size() <= 80 && !d.name.matches('.*[<>{}].*') &&
-        d.email is string && d.email.size() <= 120 && d.email.matches('^[^@ <>]+@[^@ <>]+[.][A-Za-z]{2,}$') &&
+        d.email is string && d.email.size() <= 120 && d.email.matches("^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)*[.][A-Za-z]{2,}$") &&
         d.message is string && d.message.size() >= 2 && d.message.size() <= 2000 &&
         d.uid == request.auth.uid &&
         d.status == 'new' &&
@@ -120,6 +122,10 @@ service cloud.firestore {
         validBox(request.resource.data) &&
         validLocation(request.resource.data);
     }
+
+    // Not listed here, so no one can read or write them from the website:
+    // shippingQuotes and quoteLimits (used only by the server's shipping-quote function).
+    // Firestore denies anything that isn't explicitly allowed.
 
     // ---------- Admins ----------
     match /admins/{uid} {

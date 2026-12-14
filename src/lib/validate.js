@@ -43,7 +43,9 @@ export function parseMeasure(value, max) {
 
 export function isEmail(value) {
     const s = String(value ?? '')
-    return s.length <= 120 && /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[A-Za-z]{2,}$/.test(s)
+    // Deliberately strict: no quotes, brackets, comments or other unusual-but-legal forms,
+    // which have been used to trick email software into delivering to the wrong place
+    return s.length <= 120 && /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(s)
 }
 
 /** US phone numbers: 10 digits, or 11 starting with 1, in any common format */

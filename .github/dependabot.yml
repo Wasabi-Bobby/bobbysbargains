@@ -1,0 +1,19 @@
+# GitHub checks these weekly and opens a pull request when a library
+# used by the site, the server functions or the deploy workflows has an update
+# (including security fixes). Review and merge them like any other change.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /functions
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -32,6 +32,7 @@ function itemFields(fields) {
         weightLb: toNumberOrNull(fields.weightLb),
         box: toBox(fields),
         pickupOnly: Boolean(fields.pickupOnly),
+        mediaMail: Boolean(fields.mediaMail),
         location: getLocation(fields.location) ? fields.location : DEFAULT_LOCATION,
         keywords: makeKeywords(fields.title, fields.category),
     }

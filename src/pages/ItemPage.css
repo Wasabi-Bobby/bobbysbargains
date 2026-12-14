@@ -247,3 +247,52 @@
     font-size: 28px;
   }
 }
+
+/* Shipping estimate box */
+.ship-estimate {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.ship-estimate__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ship-estimate__input {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: 16px; /* stops iPhones zooming in */
+}
+
+.ship-estimate__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ship-estimate__option {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.ship-estimate__option:first-child {
+  border-top: none;
+}
+
+.ship-estimate__option strong {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}

@@ -7,6 +7,9 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore'
 import { defineSecret, defineString } from 'firebase-functions/params'
 import nodemailer from 'nodemailer'
 
+// USPS shipping estimates for item pages (see shipping.js)
+export { quoteShipping } from './shipping.js'
+
 // Caps how many copies can run at once, so a flood of messages can't run up the bill.
 // If your Firestore database isn't in a US multi-region, set `region` to match it.
 setGlobalOptions({ maxInstances: 3 })
@@ -25,6 +28,9 @@ const siteUrl = defineString('SITE_URL', {
     default: 'https://bobbysbargain.com',
     description: 'Your site address, used for links in the email',
 })
+
+/** Same strict email format the site and database rules use */
+const SAFE_EMAIL = /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/
 
 /** Keeps visitor-typed text from breaking email headers */
 const oneLine = (value, max = 120) => String(value ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, max)
@@ -60,7 +66,8 @@ export const emailOnNewInquiry = onDocumentCreated(
         await transporter.sendMail({
             from: `"Bobby's Bargains" <${gmailUser.value()}>`,
             to: notifyTo.value(),
-            replyTo: oneLine(q.email),
+            // Only a plain, checked address goes in a header; anything odd is left out
+            ...(SAFE_EMAIL.test(String(q.email ?? '')) ? { replyTo: q.email } : {}),
             subject: oneLine(`New message about ${about} from ${oneLine(q.name, 60)}`, 150),
             text: lines.join('\n'),
         })

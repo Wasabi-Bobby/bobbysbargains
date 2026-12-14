@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import Gallery from '../components/Gallery'
 import InquiryForm from '../components/InquiryForm'
+import ShippingEstimate from '../components/ShippingEstimate'
 import useItem from '../hooks/useItem'
 import useAuth from '../hooks/useAuth'
 import useNow from '../lib/useNow'
@@ -90,10 +91,12 @@ function ItemPage() {
                             <dd>
                                 {item.pickupOnly
                                     ? `Local pickup only${place ? `, near ${place.label}` : ''}.`
-                                    : `Ships within ${SHIPPING_AREA}. Add your ZIP code below for a quote, or ask about local pickup.`}
+                                    : `Ships within ${SHIPPING_AREA}, or ask about local pickup.`}
                             </dd>
                         </div>
                     </dl>
+
+                    {!sold && <ShippingEstimate key={item.id} item={item} />}
 
                     {item.description && (
                         <section className="item-page__section">
